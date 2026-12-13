@@ -10,19 +10,33 @@ interface Props {
   poster?: string;
   aspect?: string; // e.g. "16/9", "4/3"
   caption?: string;
+  label?: string; // launch button text
+  href?: string; // "Open in new tab" target; defaults to src
+  allow?: string; // iframe permissions, e.g. "autoplay; fullscreen" for video
+  referrerPolicy?: string; // YouTube refuses to play under "no-referrer"
 }
-const { src, title, poster, aspect = "16/9", caption } = Astro.props;
+const {
+  src,
+  title,
+  poster,
+  aspect = "16/9",
+  caption,
+  label = "Launch interactive ↗",
+  href = src,
+  allow,
+  referrerPolicy = "no-referrer",
+} = Astro.props;
 ---
 <figure class="cin-embed" style={`--cin-embed-aspect: ${aspect}`}>
-  <div class="cin-embed-frame" data-src={src} data-title={title}>
+  <div class="cin-embed-frame" data-src={src} data-title={title} data-allow={allow} data-referrer-policy={referrerPolicy}>
     {poster && <img class="cin-embed-poster" src={poster} alt="" loading="lazy" decoding="async" />}
     <button class="cin-embed-launch" type="button" aria-label={`Launch ${title}`}>
-      <span class="cin-embed-launch-label">Launch interactive ↗</span>
+      <span class="cin-embed-launch-label">{label}</span>
     </button>
   </div>
   <figcaption>
     {caption && <span set:html={caption} />}{caption && " "}
-    <a href={src} target="_blank" rel="noopener">Open in new tab ↗</a>
+    <a href={href} target="_blank" rel="noopener">Open in new tab ↗</a>
   </figcaption>
 </figure>
 
@@ -40,7 +54,8 @@ const { src, title, poster, aspect = "16/9", caption } = Astro.props;
       iframe.title = title;
       iframe.loading = "lazy";
       iframe.setAttribute("allowfullscreen", "");
-      iframe.setAttribute("referrerpolicy", "no-referrer");
+      iframe.setAttribute("referrerpolicy", frame.dataset.referrerPolicy ?? "no-referrer");
+      if (frame.dataset.allow) iframe.setAttribute("allow", frame.dataset.allow);
       frame.dataset.loaded = "true";
       frame.appendChild(iframe);
       frame.classList.add("is-loaded");
